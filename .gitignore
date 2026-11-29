@@ -1,0 +1,4 @@
+/target
+.codebuddy/
+.env
+*.log
