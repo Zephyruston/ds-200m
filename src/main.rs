@@ -8,7 +8,7 @@ use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anstyle::{AnsiColor, Style};
-use chrono::{Local, TimeZone};
+use jiff::Timestamp;
 use serde_json::{Value, json};
 use unicode_width::UnicodeWidthStr;
 
@@ -646,11 +646,7 @@ fn fmt_limit(limit: u64) -> String {
 }
 
 fn fmt_time_short(ms: i64) -> String {
-    Local
-        .timestamp_millis_opt(ms)
-        .single()
-        .map(|dt| dt.format("%m-%d %H:%M").to_string())
-        .unwrap_or_else(|| ms.to_string())
+    format_local(ms, "%m-%d %H:%M")
 }
 
 fn print_json(args: &Args, r: &Report) {
@@ -679,11 +675,17 @@ fn print_json(args: &Args, r: &Report) {
 }
 
 fn fmt_time(ms: i64) -> String {
-    Local
-        .timestamp_millis_opt(ms)
-        .single()
-        .map(|dt| dt.format("%Y-%m-%d %H:%M").to_string())
-        .unwrap_or_else(|| ms.to_string())
+    format_local(ms, "%Y-%m-%d %H:%M")
+}
+
+fn format_local(ms: i64, format: &str) -> String {
+    Timestamp::from_millisecond(ms)
+        .map(|ts| {
+            ts.to_zoned_datetime(jiff::tz::TimeZone::system())
+                .strftime(format)
+                .to_string()
+        })
+        .unwrap_or_else(|_| ms.to_string())
 }
 
 fn fmt_duration(ms: i64) -> String {
