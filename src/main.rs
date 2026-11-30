@@ -393,6 +393,28 @@ fn sum_events(events: &[Event], start: i64, end: i64) -> Usage {
     u
 }
 
+/// 缓存命中率: cache_read / input, 无输入时返回 None
+fn cache_hit(u: &Usage) -> Option<f64> {
+    if u.input == 0 {
+        return None;
+    }
+    Some(u.cache as f64 / u.input as f64 * 100.0)
+}
+
+fn detail_text(u: &Usage) -> String {
+    let cache = match cache_hit(u) {
+        Some(p) => format!("缓存 {}/{p:.1}%", fmt_tokens(u.cache)),
+        None => format!("缓存 {}", fmt_tokens(u.cache)),
+    };
+    format!(
+        "{} 次 · 输入 {}({}) · 输出 {}",
+        u.calls,
+        fmt_tokens(u.input),
+        cache,
+        fmt_tokens(u.output)
+    )
+}
+
 fn latest_percent(events: &[Event], start: i64, end: i64) -> Option<u64> {
     events
         .iter()
@@ -463,13 +485,7 @@ fn print_human(args: &Args, r: &Report) {
             "{}",
             row(
                 "明细",
-                &format!(
-                    "{} 次 · 输入 {}（缓存 {}）· 输出 {}",
-                    r.used.calls,
-                    fmt_tokens(r.used.input),
-                    fmt_tokens(r.used.cache),
-                    fmt_tokens(r.used.output)
-                ),
+                &detail_text(&r.used),
                 "",
                 value_style(),
                 muted_style(),
@@ -506,13 +522,7 @@ fn print_human(args: &Args, r: &Report) {
             "{}",
             row(
                 "明细",
-                &format!(
-                    "{} 次 · 输入 {}（缓存 {}）· 输出 {}",
-                    r.used.calls,
-                    fmt_tokens(r.used.input),
-                    fmt_tokens(r.used.cache),
-                    fmt_tokens(r.used.output)
-                ),
+                &detail_text(&r.used),
                 "",
                 value_style(),
                 muted_style(),
@@ -661,6 +671,7 @@ fn print_json(args: &Args, r: &Report) {
         "used_input": r.used.input,
         "used_output": r.used.output,
         "cache_read": r.used.cache,
+        "cache_hit_percent": cache_hit(&r.used).map(|p| (p * 10.0).round() / 10.0),
         "fresh_input": r.used.input.saturating_sub(r.used.cache),
         "calls": r.used.calls,
         "limit": args.limit,
@@ -754,5 +765,25 @@ mod tests {
         assert_eq!(fmt_tokens(1_500), "1.5k");
         assert_eq!(fmt_tokens(2_310_000), "2.31M");
         assert_eq!(fmt_tokens(200_000_000), "200.00M");
+    }
+
+    #[test]
+    fn detail_shows_cache_hit() {
+        let u = Usage {
+            total: 197_280_000,
+            input: 196_780_000,
+            output: 496_400,
+            cache: 194_150_000,
+            calls: 563,
+        };
+        assert_eq!(
+            detail_text(&u),
+            "563 次 · 输入 196.78M(缓存 194.15M/98.7%) · 输出 496.4k"
+        );
+        assert_eq!(cache_hit(&Usage::default()), None);
+        assert_eq!(
+            detail_text(&Usage::default()),
+            "0 次 · 输入 0(缓存 0) · 输出 0"
+        );
     }
 }
