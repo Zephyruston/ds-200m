@@ -352,7 +352,7 @@ fn resolve_window(events: &[Event], now: i64) -> Option<(i64, i64, bool)> {
         (start, start + DAY_MS)
     };
 
-    if now >= end
+    while now >= end
         && let Some(first_after) = events.iter().map(|e| e.ts).filter(|ts| *ts >= end).min()
     {
         start = first_after;
