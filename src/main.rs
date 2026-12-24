@@ -19,7 +19,7 @@ const DEFAULT_LIMIT: u64 = 200_000_000;
 const DS_MODEL: &str = "deepseek-v4.1-flash";
 const KIMI_MODEL: &str = "kimi-k3.1-pro";
 const KIMI_LIMIT: u64 = 5_000_000;
-const DEFAULT_MODELS: &[&str] = &[DS_MODEL, "hy4-flash-free"];
+const DEFAULT_MODELS: &[&str] = &[DS_MODEL, "hy4.1-flash-free"];
 const PANEL_WIDTH: usize = 64;
 
 /// 内置规则集：每个模型有独立的窗口长度和窗口内 token 额度。
@@ -39,7 +39,7 @@ fn builtin_models() -> Vec<ModelSpec> {
             limit: Some(DEFAULT_LIMIT),
         },
         ModelSpec {
-            name: "hy4-flash-free".to_string(),
+            name: "hy4.1-flash-free".to_string(),
             window_ms: DAY_MS,
             limit: None,
         },
@@ -1227,13 +1227,13 @@ fn print_help() {
 
 默认规则（默认只显示 deepseek 和 hy4）:
   {DS_MODEL}  24h 窗口 / 200M token（本地累计）
-  hy4-flash-free    24h 窗口 / 额度未知（用官方百分比）
+  hy4.1-flash-free    24h 窗口 / 额度未知（用官方百分比）
   {KIMI_MODEL}       5h 窗口 / 5M token（用 --model kimi 查看）
 
 选项:
   --model <前缀>          只监控指定模型，可重复或用逗号分隔
   --limit <数量>          覆盖上限（单模型；不带 --model 时作用于 deepseek）
-  --limit <模型>=<数量>   给指定模型设上限，如 --limit hy4-flash-free=10m
+  --limit <模型>=<数量>   给指定模型设上限，如 --limit hy4.1-flash-free=10m
   --rules <路径>          规则集 TOML；默认 ~/.config/ds-200m/rules.toml（存在时）
   --json                  输出 JSON（models 数组）
   --home <路径>           CodeBuddy 数据目录，默认 ~/.codebuddy
@@ -1311,9 +1311,9 @@ mod tests {
     fn parses_named_and_plain_limits() {
         let mut plain = None;
         let mut named = Vec::new();
-        apply_limit_arg("hy4-flash-free=10m", &mut plain, &mut named).unwrap();
+        apply_limit_arg("hy4.1-flash-free=10m", &mut plain, &mut named).unwrap();
         assert_eq!(plain, None);
-        assert_eq!(named, vec![("hy4-flash-free".to_string(), 10_000_000)]);
+        assert_eq!(named, vec![("hy4.1-flash-free".to_string(), 10_000_000)]);
         apply_limit_arg("150m", &mut plain, &mut named).unwrap();
         assert_eq!(plain, Some(150_000_000));
         assert!(apply_limit_arg("=10m", &mut plain, &mut named).is_err());
@@ -1325,7 +1325,7 @@ mod tests {
         let rules = builtin_models();
         let models = resolve_models(&["hy4".to_string()], None, &[], &rules).unwrap();
         assert_eq!(models.len(), 1);
-        assert_eq!(models[0].name, "hy4-flash-free");
+        assert_eq!(models[0].name, "hy4.1-flash-free");
         assert_eq!(models[0].limit, None);
         assert_eq!(models[0].window_ms, DAY_MS);
 
@@ -1333,7 +1333,7 @@ mod tests {
         assert_eq!(models.len(), 2);
         assert_eq!(models[0].name, DS_MODEL);
         assert_eq!(models[0].limit, Some(DEFAULT_LIMIT));
-        assert_eq!(models[1].name, "hy4-flash-free");
+        assert_eq!(models[1].name, "hy4.1-flash-free");
 
         let models = resolve_models(&["kimi".to_string()], None, &[], &rules).unwrap();
         assert_eq!(models.len(), 1);
@@ -1459,7 +1459,7 @@ limit = "12m"
         e.percent = Some(7);
 
         let spec = ModelSpec {
-            name: "hy4-flash-free".to_string(),
+            name: "hy4.1-flash-free".to_string(),
             window_ms: DAY_MS,
             limit: None,
         };

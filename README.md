@@ -1,6 +1,6 @@
 # ds-200m
 
-按需查询各模型的 token 配额窗口：不用常驻进程，退出 CodeBuddy 后在终端跑一次即可。默认同时看 `deepseek-v4.1-flash`（24h / 200M）和 `hy4-flash-free`（24h / 官方百分比）；`kimi-k3.1-pro`（5h / 5M）已内置规则，用 `--model kimi` 查看。每个模型从自己的窗口起点独立计算，互不影响。
+按需查询各模型的 token 配额窗口：不用常驻进程，退出 CodeBuddy 后在终端跑一次即可。默认同时看 `deepseek-v4.1-flash`（24h / 200M）和 `hy4.1-flash-free`（24h / 官方百分比）；`kimi-k3.1-pro`（5h / 5M）已内置规则，用 `--model kimi` 查看。每个模型从自己的窗口起点独立计算，互不影响。
 
 ## 安装
 
@@ -13,9 +13,9 @@ cargo install --path .
 ```bash
 ds-200m                              # 默认看 deepseek 和 hy4
 ds-200m --model kimi                 # 只看 kimi-k3.1-pro
-ds-200m --model hy4                  # 只看 hy4-flash-free
+ds-200m --model hy4                  # 只看 hy4.1-flash-free
 ds-200m --model deepseek --limit 150m
-ds-200m --limit hy4-flash-free=10m   # 给 hy4 设一个本地估算上限
+ds-200m --limit hy4.1-flash-free=10m   # 给 hy4 设一个本地估算上限
 ds-200m --rules ./rules.toml         # 自定义规则集
 ds-200m --json                       # 给脚本用
 ```
@@ -34,7 +34,7 @@ ds-200m --json                       # 给脚本用
   窗口  12-09 19:06 → 12-10 19:06                      剩 17h18m
   明细  498 次 · 输入 69.91M(缓存 68.93M/98.6%) · 输出 299.3k
 
-  hy4-flash-free · 每日额度未知
+  hy4.1-flash-free · 每日额度未知
   ──────────────────────────────────────────────────────────────
   本地  25.9k
   ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░               官方 0%
@@ -72,6 +72,6 @@ limit = "unknown"
 - 用量取每条模型响应的 providerData.usage.totalTokens，即输入（含 cache read）+ 输出。
 - 窗口边界取 providerData.rawUsage.quota.reset_at；没有 reset_at 时用该模型首次调用时间加规则窗口，窗口过期后按下一次调用重新起算。
 - **deepseek-v4.1-flash**：24h 窗口，官方 1% ≈ 2M token，本地累计除以 200M 得到百分比和剩余量，官方百分比仅作交叉校验。
-- **hy4-flash-free**：24h 窗口，官方不公布每日 token 额度且额度会调整（实测 11 月下旬约 80M/天，12 月初约 33M/天），以官方整数百分比为准，本地 token 作明细；需要固定估算时可以加 `--limit`。
+- **hy4.1-flash-free**：24h 窗口，官方不公布每日 token 额度且额度会调整（实测 11 月下旬约 80M/天，12 月初约 33M/天），以官方整数百分比为准，本地 token 作明细；需要固定估算时可以加 `--limit`。
 - **kimi-k3.1-pro**：5h 窗口，额度按 5M token 估算（429 前累计 5.03M；提示的重置时间 = 首次调用 + 5h），本地累计为准。
 - 只统计本机 CodeBuddy 会话；跨机器或直接调用 API 的用量不包含在内。
